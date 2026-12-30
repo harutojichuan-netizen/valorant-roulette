@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VALORANT Role & Agent Roulette</title>
+<style>
+:root{color-scheme:dark;--bg:#101319;--panel:#1b202a;--panel2:#252c38;--red:#ff4655;--muted:#aab3c2;--green:#70d6a5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#252d3a,#101319 65%);color:#f5f7fb;font-family:Arial,"Noto Sans JP",sans-serif;padding:28px 16px}
+main{max-width:760px;margin:auto}.brand{text-align:center;margin-bottom:22px}.brand small{letter-spacing:.28em;color:var(--red);font-weight:800}.brand h1{margin:8px 0 4px;font-size:clamp(25px,5vw,40px)}.brand p{color:var(--muted);margin:0}
+.panel{background:var(--panel);border:1px solid #343d4b;border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0004}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:var(--panel2);border-radius:12px;padding:14px;text-align:center}.stat strong{display:block;font-size:30px}.stat span{font-size:12px;color:var(--muted)}
+.result{background:linear-gradient(135deg,#252d3a,#171c25);border:1px solid #3b4657;border-radius:14px;text-align:center;padding:26px 14px;min-height:170px;display:flex;flex-direction:column;justify-content:center;gap:8px}.result .eyebrow{font-size:11px;letter-spacing:.2em;color:var(--muted)}.result .role{font-size:clamp(23px,5vw,34px);font-weight:800}.result .agent{font-size:clamp(30px,7vw,46px);font-weight:900;color:var(--red)}
+button{border:0;border-radius:11px;padding:15px 18px;font-weight:800;font-size:16px;cursor:pointer;width:100%;margin-top:12px}.primary{background:var(--red);color:white}.primary:hover{filter:brightness(1.1)}.secondary{background:#343d4b;color:#f5f7fb}.primary:disabled{opacity:.45;cursor:not-allowed}
+.role-list,.history{display:grid;gap:8px}.role-row,.history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel2);padding:12px 14px;border-radius:10px}.role-row small{display:block;color:var(--muted);margin-top:3px}.tag{font-size:12px;padding:5px 9px;border-radius:99px;background:#394353;color:#dce3ed;white-space:nowrap}.tag.done{background:#194b3b;color:#a7f0ce}.history-row{justify-content:flex-start}.history-row .n{font-size:12px;color:var(--muted);min-width:44px}.history-row strong{margin-left:auto;color:var(--green)}
+.note{font-size:12px;line-height:1.6;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:11px;margin:22px 0}
+@media(max-width:420px){body{padding:18px 11px}.panel{padding:15px}.role-row{padding:10px}}
+</style>
+</head>
+<body>
+<main>
+<header class="brand"><small>TACTICAL RANDOMIZER</small><h1>VALORANT</h1><p>ROLE &amp; AGENT ROULETTE</p></header>
+<section class="panel">
+ <div class="stats">
+  <div class="stat"><strong id="roleCount">0/5</strong><span>使用済みロール</span></div>
+  <div class="stat"><strong id="agentCount">0/30</strong><span>使用済みエージェント</span></div>
+ </div>
+</section>
+<section class="panel">
+ <div class="result" aria-live="polite">
+  <div class="eyebrow">YOUR RESULT</div><div class="role" id="resultRole">READY?</div><div class="agent" id="resultAgent">抽選を始めよう</div>
+ </div>
+ <button class="primary" id="draw">ロール＆エージェントを抽選</button>
+ <button class="secondary" id="reset">最初からやり直す</button>
+</section>
+<section class="panel">
+ <h2>ロール一覧</h2><div class="role-list" id="roleList"></div>
+</section>
+<section class="panel">
+ <h2>抽選履歴</h2><div class="history" id="history"><p class="note">まだ履歴はありません。</p></div>
+ <p class="note">各ロールは1回ずつ抽選されます。フレックスは全エージェントから抽選し、選択済みエージェントはどのロールでも再選択されません。</p>
+</section>
+<footer>Fan-made randomizer. Not affiliated with or endorsed by Riot Games.</footer>
+</main>
+<script>
+const roster = [
+ {name:"デュエリスト",agents:["Hush","Iso","Jett","Neon","Phoenix","Raze","Reyna","Waylay","Yoru"]},
+ {name:"イニシエーター",agents:["Breach","Fade","Gekko","KAY/O","Skye","Sova","Tejo"]},
+ {name:"コントローラー",agents:["Astra","Brimstone","Clove","Harbor","Miks","Omen","Viper"]},
+ {name:"センチネル",agents:["Chamber","Cypher","Deadlock","Killjoy","Sage","Veto","Vyse"]},
+ {name:"フレックス",agents:["Hush","Iso","Jett","Neon","Phoenix","Raze","Reyna","Waylay","Yoru","Breach","Fade","Gekko","KAY/O","Skye","Sova","Tejo","Astra","Brimstone","Clove","Harbor","Miks","Omen","Viper","Chamber","Cypher","Deadlock","Killjoy","Sage","Veto","Vyse"]}
+];
+const usedRoles=new Set(),usedAgents=new Set(),history=[];
+const $=id=>document.getElementById(id);
+function render(){
+ $("roleCount").textContent=`${usedRoles.size}/5`;
+ $("agentCount").textContent=`${usedAgents.size}/30`;
+ $("draw").disabled=usedRoles.size===5;
+ $("draw").textContent=usedRoles.size===5?"抽選完了！":"ロール＆エージェントを抽選";
+ $("roleList").innerHTML=roster.map(r=>`<div class="role-row"><div><b>${r.name}</b><small>${r.name==="フレックス"?"全エージェントが対象":r.agents.length+" agents"}</small></div><span class="tag ${usedRoles.has(r.name)?"done":""}">${usedRoles.has(r.name)?"使用済み":"未使用"}</span></div>`).join("");
+ $("history").innerHTML=history.length?history.map((h,i)=>`<div class="history-row"><span class="n">${i+1}回目</span><span>${h.role}</span><strong>${h.agent}</strong></div>`).join(""):'<p class="note">まだ履歴はありません。</p>';
+}
+$("draw").addEventListener("click",()=>{
+ const availableRoles=roster.filter(r=>!usedRoles.has(r.name));
+ if(!availableRoles.length)return;
+ const role=availableRoles[Math.floor(Math.random()*availableRoles.length)];
+ const candidates=role.agents.filter(a=>!usedAgents.has(a));
+ if(!candidates.length){alert("このロールで選べるエージェントが残っていません。リセットしてください。");return;}
+ const agent=candidates[Math.floor(Math.random()*candidates.length)];
+ usedRoles.add(role.name);usedAgents.add(agent);history.push({role:role.name,agent});
+ $("resultRole").textContent=role.name;$("resultAgent").textContent=agent;render();
+});
+$("reset").addEventListener("click",()=>{
+ usedRoles.clear();usedAgents.clear();history.length=0;
+ $("resultRole").textContent="READY?";$("resultAgent").textContent="抽選を始めよう";render();
+});
+render();
+</script>
+</body>
+</html>
